@@ -52,7 +52,7 @@ const { createApp } = require('../app');
 const { seedDefaultCategories } = require('../utils/seedCategories');
 const User = require('../models/User');
 const { validateUploadedFile } = require('../utils/fileValidation');
-const { setCustomTransporter } = require('../services/emailService');
+const { setCustomTransporter, resolveSmtpSettings } = require('../services/emailService');
 const { setCustomGoogleVerifier } = require('../controllers/authController');
 
 // Minimal valid binary headers for magic-byte validation
@@ -540,6 +540,18 @@ test('Configurable Email Notifications, Password Reset, and Google OAuth Role Ru
   });
   assert.equal(newLogin.status, 200);
 
+  // 2b. SMTP failure returns 502 instead of fake success
+  setCustomTransporter({
+    sendMail: async () => {
+      throw new Error('Simulated SMTP relay outage');
+    },
+  });
+  const failedMailRes = await request(app)
+    .post('/api/auth/forgot-password')
+    .send({ email: 'email.tester@example.com' });
+  assert.equal(failedMailRes.status, 502);
+  assert.equal(failedMailRes.body.error.code, 'EMAIL_DELIVERY_FAILED');
+
   // 3. Google Login enforces provider role and rejects unverified emails
   setCustomGoogleVerifier(async (token) => {
     if (token === 'unverified_google_token') {
@@ -567,4 +579,15 @@ test('Configurable Email Notifications, Password Reset, and Google OAuth Role Ru
 
   setCustomTransporter(null);
   setCustomGoogleVerifier(null);
+
+  // 4. Brevo SMTP host auto-detection when xsmtpsib- key is provided
+  const prevHost = process.env.SMTP_HOST;
+  const prevPass = process.env.SMTP_PASS;
+  delete process.env.SMTP_HOST;
+  process.env.SMTP_PASS = 'xsmtpsib-example-key-for-unit-test';
+  assert.equal(resolveSmtpSettings().host, 'smtp-relay.brevo.com');
+  if (prevHost !== undefined) process.env.SMTP_HOST = prevHost;
+  else delete process.env.SMTP_HOST;
+  if (prevPass !== undefined) process.env.SMTP_PASS = prevPass;
+  else delete process.env.SMTP_PASS;
 });

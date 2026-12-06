@@ -3,6 +3,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 
 const { connectDB } = require('./config/db');
 const { configureCloudinary, hasValidCloudinaryConfig } = require('./config/cloudinary');
+const { isSmtpConfigured, resolveSmtpSettings } = require('./services/emailService');
 const { seedDefaultCategories } = require('./utils/seedCategories');
 const { createApp } = require('./app');
 
@@ -26,6 +27,12 @@ async function startServer() {
     console.warn(
       '[cloudinary] Warning: Cloudinary credentials are missing or placeholders. File uploads will fail until valid credentials are set in backend/.env.'
     );
+  }
+
+  if (isSmtpConfigured()) {
+    console.log(`[email] SMTP email notifications enabled (${resolveSmtpSettings().host}).`);
+  } else {
+    console.log('[email] SMTP email notifications inactive (set SMTP_HOST, SMTP_USER, and SMTP_PASS in backend/.env to enable).');
   }
 
   await connectDB();

@@ -266,10 +266,19 @@ const googleLogin = asyncHandler(async (req, res) => {
 
 const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.validatedBody;
+  if (process.env.NODE_ENV === 'development') {
+    console.log(`[auth:dev] POST /api/auth/forgot-password received for ${email}`);
+  }
+
   const user = await User.findOne({ email });
+  const isEligibleUser = Boolean(user && user.isActive);
+
+  if (process.env.NODE_ENV === 'development') {
+    console.log(`[auth:dev] forgot-password user lookup for ${email}: found=${isEligibleUser}`);
+  }
 
   let emailSent = false;
-  if (user && user.isActive) {
+  if (isEligibleUser) {
     const rawToken = crypto.randomBytes(32).toString('hex');
     const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
 
@@ -277,13 +286,28 @@ const forgotPassword = asyncHandler(async (req, res) => {
     user.resetPasswordExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
     await user.save();
 
-    const baseUrl = (process.env.CLIENT_URL || 'http://localhost:5173').split(',')[0].trim().replace(/\/+$/, '');
+    const baseUrl = (process.env.CLIENT_URL || 'http://localhost:5173')
+      .split(',')[0]
+      .trim()
+      .replace(/\/+$/, '');
     const resetUrl = `${baseUrl}/reset-password?token=${rawToken}`;
+
     const delivery = await sendPasswordResetEmail(user, resetUrl);
     emailSent = Boolean(delivery?.sent);
+
+    if (!emailSent && delivery?.reason !== 'smtp_not_configured') {
+      user.resetPasswordTokenHash = '';
+      user.resetPasswordExpiresAt = null;
+      await user.save();
+      throw new AppError(
+        'Unable to send password reset email right now. Please verify SMTP settings or try again later.',
+        502,
+        'EMAIL_DELIVERY_FAILED'
+      );
+    }
   }
 
-  // Always return generic response so account existence is never leaked
+  // Always return generic response when user does not exist or SMTP is not configured
   res.status(200).json({
     success: true,
     message: 'If an account matches that email, password reset instructions have been sent.',
