@@ -45,6 +45,7 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -213,9 +214,41 @@ export function LoginPage() {
               </Link>
             </p>
           ) : (
-            <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
-              Administrator accounts are provisioned securely via the backend seed script.
-            </p>
+            <div className="mt-5 space-y-3">
+              {import.meta.env.DEV &&
+                import.meta.env.VITE_DEV_SAMPLE_ADMIN_EMAIL &&
+                import.meta.env.VITE_DEV_SAMPLE_ADMIN_PASSWORD && (
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 text-xs dark:border-indigo-800 dark:bg-indigo-950/60">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-indigo-900 dark:text-indigo-200">
+                          Sample Admin Test Account (Local Dev Only)
+                        </p>
+                        <p className="mt-0.5 text-indigo-700 dark:text-indigo-300">
+                          {import.meta.env.VITE_DEV_SAMPLE_ADMIN_EMAIL}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setValue('email', import.meta.env.VITE_DEV_SAMPLE_ADMIN_EMAIL, {
+                            shouldValidate: true,
+                          });
+                          setValue('password', import.meta.env.VITE_DEV_SAMPLE_ADMIN_PASSWORD, {
+                            shouldValidate: true,
+                          });
+                        }}
+                        className="btn-secondary shrink-0 px-3 py-1.5 text-xs"
+                      >
+                        Fill Credentials
+                      </button>
+                    </div>
+                  </div>
+                )}
+              <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+                Administrator accounts are provisioned securely via the backend seed script.
+              </p>
+            </div>
           )}
         </div>
       </div>

@@ -22,9 +22,10 @@ build/
 .vite/
 .vscode/
 
-# Uploads & temp
+# Archives & temp
 backend/uploads/*
 !backend/uploads/.gitkeep
+*.zip
 *.log
 npm-debug.log*
 .DS_Store

@@ -1,0 +1,399 @@
+{
+  "info": {
+    "name": "ServiceHub API Collection",
+    "_postman_id": "a7f9c4b2-5e32-4b61-9a8d-7c0c102f9b01",
+    "description": "Complete ServiceHub REST API collection (compatible with Postman and Bruno). Uses HttpOnly cookie auth + X-CSRF-Token automatically captured on login/register.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "csrfToken", "value": "" },
+    { "key": "providerId", "value": "" },
+    { "key": "documentId", "value": "" },
+    { "key": "notificationId", "value": "" },
+    { "key": "resetToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Public & Docs",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Get Active Service Categories",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categories"
+          }
+        },
+        {
+          "name": "OpenAPI Spec (JSON)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/docs.json"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication",
+      "item": [
+        {
+          "name": "Register Service Provider",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.csrfToken) { pm.collectionVariables.set('csrfToken', json.data.csrfToken); pm.environment.set('csrfToken', json.data.csrfToken); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jordan Taylor\",\n  \"email\": \"jordan.provider@example.com\",\n  \"phone\": \"+15552345678\",\n  \"password\": \"StrongPassword!123\",\n  \"confirmPassword\": \"StrongPassword!123\",\n  \"acceptTerms\": true\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login (Provider or Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.csrfToken) { pm.collectionVariables.set('csrfToken', json.data.csrfToken); pm.environment.set('csrfToken', json.data.csrfToken); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jordan.provider@example.com\",\n  \"password\": \"StrongPassword!123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Google OAuth Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"credential\": \"<google_id_token>\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/google"
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jordan.provider@example.com\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/forgot-password"
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"password\": \"NewStrongPassword!456\",\n  \"confirmPassword\": \"NewStrongPassword!456\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/reset-password"
+          }
+        },
+        {
+          "name": "Get Current User (/me)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Provider Portal",
+      "item": [
+        {
+          "name": "Get Provider Profile & Readiness",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/providers/profile"
+          }
+        },
+        {
+          "name": "Update Onboarding Profile (Save Draft)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"businessName\": \"Taylor Electrical Solutions\",\n  \"professionalTitle\": \"Master Electrician\",\n  \"biography\": \"Over 10 years of residential and commercial electrical installation experience.\",\n  \"experience\": { \"years\": 10, \"summary\": \"Licensed electrical specialist.\" },\n  \"skills\": [\"Panel Upgrades\", \"EV Charger Installation\"],\n  \"serviceCategories\": [\"Electrical Services\"],\n  \"subcategories\": [\"Wiring & Rewiring\"],\n  \"services\": [{ \"name\": \"200A Panel Upgrade\", \"price\": 1200, \"pricingType\": \"fixed\" }],\n  \"pricing\": { \"model\": \"hourly\", \"minRate\": 85, \"maxRate\": 140, \"currency\": \"USD\" },\n  \"availability\": { \"days\": [\"Monday\", \"Tuesday\", \"Wednesday\"], \"startTime\": \"08:00\", \"endTime\": \"17:00\" },\n  \"location\": {\n    \"country\": \"United States\",\n    \"state\": \"California\",\n    \"city\": \"San Jose\",\n    \"area\": \"Downtown\",\n    \"postalCode\": \"95113\",\n    \"serviceRadiusKm\": 25,\n    \"address\": \"100 S Market St\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/providers/profile"
+          }
+        },
+        {
+          "name": "Upload Profile Photo",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "photo", "type": "file", "src": "" }]
+            },
+            "url": "{{baseUrl}}/providers/photo"
+          }
+        },
+        {
+          "name": "Upload Verification Document",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "docType", "value": "identity_proof", "type": "text" },
+                { "key": "document", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/providers/documents"
+          }
+        },
+        {
+          "name": "View Own Verification Document",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/providers/documents/{{documentId}}"
+          }
+        },
+        {
+          "name": "Delete Verification Document",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/providers/documents/{{documentId}}"
+          }
+        },
+        {
+          "name": "Submit Application",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/providers/submit"
+          }
+        },
+        {
+          "name": "Get Application Status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/providers/status"
+          }
+        },
+        {
+          "name": "Resubmit Rejected Application",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/providers/resubmit"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Admin Console",
+      "item": [
+        {
+          "name": "Get Admin Dashboard Analytics",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/dashboard"
+          }
+        },
+        {
+          "name": "List Providers (Search, Filter, Sort, Paginate)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin/providers?page=1&limit=10&search=&status=&category=&sortBy=createdAt&sortOrder=desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "providers"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "search", "value": "" },
+                { "key": "status", "value": "" },
+                { "key": "category", "value": "" },
+                { "key": "sortBy", "value": "createdAt" },
+                { "key": "sortOrder", "value": "desc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Export Providers CSV",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/providers/export"
+          }
+        },
+        {
+          "name": "Get Provider Detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/providers/{{providerId}}"
+          }
+        },
+        {
+          "name": "Stream Provider Private Document",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/providers/{{providerId}}/documents/{{documentId}}"
+          }
+        },
+        {
+          "name": "Review Application (Under Review / Approve / Reject)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"approve\",\n  \"remarks\": \"All identity, address, and trade credentials verified.\",\n  \"internalNotes\": \"Checked license number.\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/providers/{{providerId}}/review"
+          }
+        },
+        {
+          "name": "Bulk Review Applications",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"providerIds\": [\"{{providerId}}\"],\n  \"action\": \"under_review\",\n  \"internalNotes\": \"Batch triage\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/providers/bulk-review"
+          }
+        },
+        {
+          "name": "List Applications Queue",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/applications?status=Pending&page=1&limit=10"
+          }
+        },
+        {
+          "name": "Get Admin Activity Logs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/activity?limit=40"
+          }
+        },
+        {
+          "name": "Create Service Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Solar & Energy\",\n  \"description\": \"Solar panel installation and battery backup systems\",\n  \"subcategories\": [\"Panel Installation\", \"Inverter Maintenance\"]\n}"
+            },
+            "url": "{{baseUrl}}/admin/categories"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Notifications",
+      "item": [
+        {
+          "name": "Get Notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/notifications?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Mark Notification Read",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/notifications/{{notificationId}}/read"
+          }
+        },
+        {
+          "name": "Mark All Notifications Read",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/notifications/read-all"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. AI Assistant",
+      "item": [
+        {
+          "name": "Ask AI Onboarding Assistant",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Check my submission readiness\",\n  \"language\": \"English\",\n  \"contextPage\": \"Onboarding Wizard\"\n}"
+            },
+            "url": "{{baseUrl}}/ai/assist"
+          }
+        }
+      ]
+    }
+  ]
+}
